@@ -26,3 +26,17 @@ bun run build
 保留文件里仍带有脚手架痕迹（`package.json` 的 `name: react-example` 与全栈模板依赖、
 `vite.config.ts` 的 AI Studio HMR 注释、`index.html` 的 Google Fonts 外链），
 按归档要求未改动，需要清理时单独说明即可。
+
+## Pages 部署
+
+线上：https://ariefenv-hash.github.io/inkblade-25d-stickman/
+
+数据源 `gh-pages / root`（legacy），由 `.github/workflows/deploy-pages.yml` 在 push 到 main 时自动 `vite build --base=./` 后同步 `dist/`，也可在 Actions 手动触发。
+
+部署期只在 **dist 副本** 做三处适配，仓库源码保持归档原样：
+
+1. `--base=./`：产物资源改为相对路径，适配 Pages 项目子路径。
+2. 源码把三张背景图写成硬编码 `/src/assets/images/...`，Vite 不会打包这种字符串，且绝对路径在子路径下会指向域名根 —— 因此在 CI 里把图片复制到 `dist/src/assets/images/` 并把 HTML/JS 中的该前缀改为 `./src/assets/images/`。
+3. Google Fonts 的阻塞式 `<link rel="stylesheet">` 改为 `media="print" onload="this.media='all'"` 非阻塞加载，字体仍会加载，但网络挂起时不再挡住首屏。
+
+另加 `.nojekyll` 防止下划线目录被 Jekyll 过滤。
