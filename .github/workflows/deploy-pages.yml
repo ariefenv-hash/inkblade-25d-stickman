@@ -34,10 +34,9 @@ jobs:
         with:
           node-version: '22'
 
-      # 模板里的 esbuild ^0.25.0 与 vite 8 的 peer 范围冲突，用 legacy 解析跳过；
-      # 不生成 lock 文件，保持归档源码零改动。
+      # 仓库不保留模板锁文件，直接按 package.json 解析；不生成 lock 回写源码。
       - name: 安装依赖
-        run: npm install --no-audit --no-fund --no-package-lock --legacy-peer-deps
+        run: npm install --no-audit --no-fund --no-package-lock
 
       # base 用 CLI 覆盖成相对路径：部署在 /inkblade-25d-stickman/ 子路径下不会白屏。
       - name: 构建 dist/
