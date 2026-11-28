@@ -70,11 +70,13 @@ jobs:
           html = root / 'index.html'
           t = html.read_text(encoding='utf-8')
           t = t.replace('/src/assets/images/', './src/assets/images/')
-          # 非阻塞字体：加 media=print + onload 切回 all
+          # 非阻塞字体：加 media=print + onload 切回 all。
+          # 用 lambda 拼接，避免在 raw string 里写 \' 被原样输出成反斜杠（会变成 JS 语法错误）。
           t = re.sub(
               r'(<link\s+href="https://fonts\.googleapis\.com/css2[^"]*")\s+rel="stylesheet"\s*/>',
-              r'\1 rel="stylesheet" media="print" onload="this.media=\'all\'" />',
+              lambda m: m.group(1) + " rel=\"stylesheet\" media=\"print\" onload=\"this.media='all'\" />",
               t)
+          assert '\\' not in t, '部署副本 HTML 里出现了意外的反斜杠'
           html.write_text(t, encoding='utf-8')
 
           # JS/CSS bundle 里的图片路径同样改成相对
