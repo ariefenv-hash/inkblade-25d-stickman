@@ -1,0 +1,108 @@
+# 墨影玄刃 · 静态构建并同步 gh-pages
+# 源码保持归档原样；所有部署期适配只在 dist/ 副本里做，不回写仓库源码。
+name: Build and Deploy Pages
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'src/**'
+      - 'index.html'
+      - 'package.json'
+      - 'vite.config.ts'
+      - 'tsconfig.json'
+      - '.github/workflows/deploy-pages.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: deploy-pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Node 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      # 模板里的 esbuild ^0.25.0 与 vite 8 的 peer 范围冲突，用 legacy 解析跳过；
+      # 不生成 lock 文件，保持归档源码零改动。
+      - name: 安装依赖
+        run: npm install --no-audit --no-fund --no-package-lock --legacy-peer-deps
+
+      # base 用 CLI 覆盖成相对路径：部署在 /inkblade-25d-stickman/ 子路径下不会白屏。
+      - name: 构建 dist/
+        run: |
+          set -euxo pipefail
+          npx vite build --base=./
+          test -f dist/index.html
+          ls -la dist
+
+      # 部署期适配（仅作用于 dist 副本）：
+      # 1) 源码把三张背景图写成硬编码 /src/assets/images/...，vite 不会打包这种字符串，
+      #    且绝对路径在 Pages 子路径下会指向域名根 → 复制图片并改成相对路径。
+      # 2) Google Fonts 的阻塞式 stylesheet 在部分网络下会挂起并挡住首屏，
+      #    改成非阻塞加载（字体照样能加载，只是不卡渲染）。
+      # 3) .nojekyll 保证下划线目录不被 Jekyll 吞掉。
+      - name: 部署副本适配
+        run: |
+          set -euxo pipefail
+          python3 - <<'PY'
+          import pathlib, shutil, re
+          root = pathlib.Path('dist')
+          img_src = pathlib.Path('src/assets/images')
+          img_dst = root / 'src/assets/images'
+          img_dst.mkdir(parents=True, exist_ok=True)
+          for p in img_src.glob('*'):
+              if p.is_file():
+                  shutil.copy2(p, img_dst / p.name)
+                  print('  copy', p.name, p.stat().st_size, 'B')
+
+          html = root / 'index.html'
+          t = html.read_text(encoding='utf-8')
+          t = t.replace('/src/assets/images/', './src/assets/images/')
+          # 非阻塞字体：加 media=print + onload 切回 all
+          t = re.sub(
+              r'(<link\s+href="https://fonts\.googleapis\.com/css2[^"]*")\s+rel="stylesheet"\s*/>',
+              r'\1 rel="stylesheet" media="print" onload="this.media=\'all\'" />',
+              t)
+          html.write_text(t, encoding='utf-8')
+
+          # JS/CSS bundle 里的图片路径同样改成相对
+          for p in list((root / 'assets').glob('*')):
+              if p.suffix not in ('.js', '.css'):
+                  continue
+              s = p.read_text(encoding='utf-8')
+              if '/src/assets/images/' in s:
+                  p.write_text(s.replace('/src/assets/images/', './src/assets/images/'), encoding='utf-8')
+                  print('  rewrite', p.name)
+          print('  index.html refs:', [l.strip()[:110] for l in t.splitlines() if 'assets/' in l][:5])
+          PY
+          touch dist/.nojekyll
+          echo '--- dist 文件清单 ---'
+          find dist -type f | sort
+          echo '--- 三张图落位 ---'
+          ls -lh dist/src/assets/images/
+
+      - name: 同步 gh-pages（dist/ → 分支根目录）
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euxo pipefail
+          cd dist
+          git init -q
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -A
+          git commit -qm "deploy: pages (${GITHUB_SHA::7})"
+          git remote add origin "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          git push -f origin HEAD:gh-pages
