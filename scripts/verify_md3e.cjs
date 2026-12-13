@@ -1,7 +1,7 @@
 /**
  * 墨影玄刃 · MD3E 主题改造浏览器实证
  *   node scripts/verify_md3e.cjs <URL> <OUT_JSON> <SHOT_DIR>
- * 断言两层：① 主题风格确为 M3E 且实验田组件实机可用；② 2.5D 游戏内容未被破坏。
+ * 断言三层：① 主题层可用；② 加载器只在进场初始化出现、界面无组件清单；③ 游戏内容未破。
  */
 const { chromium } = (() => {
   try { return require('playwright'); }
@@ -115,10 +115,15 @@ const SHOTS = process.argv[4] || '/tmp/inkblade/scripts/shots';
   rec('水墨背景层浓度随滑块变化', parseFloat(imgOpacity) < 0.45, { imgOpacity });
 
   const loading = await p.evaluate(() => {
-    const panel = document.querySelector('[aria-label="MD3E 主题设置"]');
-    return { canvases: panel.querySelectorAll('canvas').length, svgs: panel.querySelectorAll('svg').length };
+    const panel = document.querySelector('[aria-label="主题设置"]');
+    return { panel: !!panel, loading: !!panel?.querySelector('[aria-label="加载中"]') };
   });
-  rec('实验田 M3LoadingIndicator 实机渲染', loading.canvases + loading.svgs >= 2, loading);
+  rec('主界面不常驻加载指示器', loading.panel && !loading.loading, loading);
+  const bodyText = await p.evaluate(() => document.body.innerText);
+  rec('主界面无组件清单式文案',
+    !/实验田|drop-in|HCT 10 变体|M3 加载指示器|Material 3 Expressive|MCU 全量拓展|A17 原生/.test(bodyText),
+    { hits: bodyText.match(/实验田|drop-in|HCT 10 变体|M3 加载指示器|Material 3 Expressive/g) || [] });
+  rec('主题设置区标题低调', await p.locator('[aria-label="主题设置"] h2').innerText() === '主题设置');
   rec('实验田 AospRippleSurface 主按钮',
     await p.locator('.m3-filled-btn[aria-label="快速出战"]').count() === 1 &&
     await p.locator('.m3-filled-btn[aria-label="开启闯关冒险"]').count() === 1);
@@ -134,10 +139,39 @@ const SHOTS = process.argv[4] || '/tmp/inkblade/scripts/shots';
   });
   const ov = (await css()).outline;
   rec('Tailwind 固定色类桥接到 M3E 令牌', remap !== 'rgb(148, 163, 184)', { remap, outline: ov });
+  /* 上传图片取色：用项目自带水墨背景图做真实输入 */
+  const beforeImage = await css();
+  await p.locator('[aria-label="上传图片取色"]').setInputFiles(
+    '/tmp/inkblade/src/assets/images/wuxia_menu_backdrop_1795874334477.jpg');
+  await p.waitForTimeout(700);
+  const imgSeeds = await p.locator('[aria-label^="图片取色 "]').count();
+  const afterImage = await css();
+  rec('上传图片取色产出候选种子', imgSeeds >= 1, { imgSeeds });
+  rec('图片取色结果直接应用为主题种子',
+    afterImage.seed.toLowerCase() === beforeImage.seed.toLowerCase() ? false :
+    /^#[0-9A-Fa-f]{6}$/.test(afterImage.seed) && afterImage.primary !== beforeImage.primary,
+    { before: beforeImage.seed, after: afterImage.seed, primary: afterImage.primary });
+  if (imgSeeds > 1) {
+    const beforeClick = (await css()).seed;
+    await p.locator('[aria-label^="图片取色 "]').last().click(); await p.waitForTimeout(180);
+    rec('候选色可逐颗点选', (await css()).seed !== beforeClick,
+      { before: beforeClick, after: (await css()).seed });
+  }
   await p.screenshot({ path: SHOTS + '/md3e-menu.png', fullPage: true });
 
   // ---------- ② 游戏内容未破 ----------
-  await p.locator('[aria-label="开启闯关冒险"]').click(); await p.waitForTimeout(450);
+  await p.locator('[aria-label="开启闯关冒险"]').click();
+  let initShown = false, initSvg = false;
+  try {
+    await p.waitForSelector('[data-scene-loading="on"]', { timeout: 2500 });
+    initShown = true;
+    initSvg = await p.locator('[data-scene-loading] svg').count() >= 1;
+  } catch { /* 竞态下由下方 detached 断言兜底 */ }
+  rec('进入场景才出现加载态', initShown, { initShown });
+  rec('加载态使用 M3 加载指示器', initSvg, { initSvg });
+  await p.waitForSelector('[data-scene-loading="on"]', { state: 'detached', timeout: 6000 });
+  rec('初始化完成后加载态自行消失', await p.locator('[data-scene-loading="on"]').count() === 0);
+  await p.waitForTimeout(250);
   const classView = await p.evaluate(() => ({
     text: document.body.innerText.includes('职业') || document.body.innerText.includes('选择'),
     canvases: document.querySelectorAll('canvas').length,

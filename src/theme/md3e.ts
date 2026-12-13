@@ -8,17 +8,17 @@
 import { buildM3Theme, type M3ThemeTokens, type ThemeVariant } from '../drop-in/aosp/dynamicColor';
 
 /** 与 sandtrix-vite 第 11 轮 / 实验田第 43 轮同一套 10 变体。 */
-export const MD3E_VARIANTS: { id: ThemeVariant; name: string; hint: string }[] = [
-  { id: 'tonal_spot',    name: '柔和', hint: 'A17 原生 · 系统默认' },
-  { id: 'vibrant',       name: '鲜活', hint: 'A17 原生 · 高彩度强调' },
-  { id: 'expressive',    name: '表现', hint: 'A17 原生 · 色相旋转撞色' },
-  { id: 'spritz',        name: '清冽', hint: 'A17 原生 · 冷静灰调' },
-  { id: 'monochromatic', name: '单色', hint: 'MCU 全量 · 零彩度灰阶' },
-  { id: 'rainbow',       name: '彩虹', hint: 'MCU 全量 · 高彩度主色' },
-  { id: 'fidelity',      name: '保真', hint: 'MCU 全量 · 补色第三色' },
-  { id: 'content',       name: '内容', hint: 'MCU 全量 · 邻色第三色' },
-  { id: 'fruit_salad',   name: '果盘', hint: 'MCU 全量 · 色相 -50°' },
-  { id: 'cmf',           name: 'CMF',  hint: 'MCU 2026 · 单源比例色板' },
+export const MD3E_VARIANTS: { id: ThemeVariant; name: string }[] = [
+  { id: 'tonal_spot',    name: '柔和' },
+  { id: 'vibrant',       name: '鲜活' },
+  { id: 'expressive',    name: '表现' },
+  { id: 'spritz',        name: '清冽' },
+  { id: 'monochromatic', name: '单色' },
+  { id: 'rainbow',       name: '彩虹' },
+  { id: 'fidelity',      name: '保真' },
+  { id: 'content',       name: '内容' },
+  { id: 'fruit_salad',   name: '果盘' },
+  { id: 'cmf',           name: 'CMF' },
 ];
 
 /** 种子色候选：M3 基线 + 取自本作水墨武侠美术的几颗。 */

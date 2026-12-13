@@ -48,11 +48,21 @@ const V10 = ['tonal_spot','spritz','vibrant','expressive','monochromatic',
 for (const v of V10) ok(theme.includes(`id: '${v}'`), 'theme/md3e.ts 缺变体 ' + v);
 ok(theme.includes('buildM3Theme') && theme.includes('md3eCssVars'), '主题层未接 HCT 真源');
 const panel = read('src/components/Md3eThemePanel.tsx');
+const overlay = read('src/components/SceneLoadingOverlay.tsx');
+const imagePalette = read('src/theme/imagePalette.ts');
 const app = read('src/App.tsx');
 const arena = read('src/components/GameArena.tsx');
-for (const k of ['AospRippleSurface','AospExpressiveSwitch','AospExpressiveSlider','M3LoadingIndicator','MD3E_VARIANTS'])
-  ok(panel.includes(k), '主题面板缺实验田组件 ' + k);
-for (const k of ['md3eCssVars','buildMd3eTheme','data-md3e-variant','Md3eThemePanel','AospRippleSurface'])
+for (const k of ['AospRippleSurface','AospExpressiveSwitch','AospExpressiveSlider','MD3E_VARIANTS'])
+  ok(panel.includes(k), '主题面板缺控件 ' + k);
+ok(!panel.includes('M3LoadingIndicator') && !panel.includes('加载指示器'),
+   '主界面仍常驻加载指示器');
+ok(panel.includes('上传图片取色') && panel.includes('analyzeImageFile'),
+   '主题面板缺图片取色入口');
+ok(imagePalette.includes('extractWallpaperSeeds') && !imagePalette.includes('quantizeWsmeans('),
+   '取色未复用实验田 MCU 量化真源');
+for (const k of ['M3LoadingIndicator','data-scene-loading','onDone','MIN_VISIBLE_MS'])
+  ok(overlay.includes(k), '进场加载态缺 ' + k);
+for (const k of ['md3eCssVars','buildMd3eTheme','data-md3e-variant','Md3eThemePanel','SceneLoadingOverlay','sceneLoading'])
   ok(app.includes(k), 'App.tsx 缺主题接线 ' + k);
 for (const k of ['AospExpressiveSwitch','md3eRippleProps','音效开关','打击震屏开关','屏幕虚拟按键开关'])
   ok(arena.includes(k), 'GameArena 缺实验田开关 ' + k);
@@ -79,6 +89,14 @@ const imgs = walk('src/assets/images');
 ok(imgs.length === 3, `水墨舞台图应为 3 张，实为 ${imgs.length}`);
 ok(read('src/components/ControlsGuideModal.tsx').includes('2.5D移动'), '键位说明被改');
 
+/* ⑥ 主界面不陈列组件出处 / 实现清单（可见文案级） */
+for (const f of ['src/App.tsx','src/components/Md3eThemePanel.tsx','src/components/SceneLoadingOverlay.tsx']) {
+  const t = read(f);
+  const visible = t.split('\n').filter(l => !l.trim().startsWith('*') && !l.trim().startsWith('/*') && !l.trim().startsWith('//') && !l.startsWith('import'));
+  const bad = visible.filter(l => /实验田|drop-in 组件|HCT 10 变体|M3 加载指示器（/.test(l) && !l.includes("from '"));
+  ok(bad.length === 0, `${f} 可见文案仍有组件清单：${bad[0] || ''}`);
+}
+
 /* ⑤ 部署链路仍在 */
 const ci = read('.github/workflows/deploy-pages.yml');
 ok(ci.includes('npx vite build --base=./') && ci.includes('dist/src/assets/images'), 'CI 部署适配被破坏');
@@ -88,4 +106,4 @@ if (errors.length) {
   errors.forEach(e => console.error('     - ' + e));
   process.exit(1);
 }
-console.log(`  ✅ MD3E 自检 · drop-in ${di.length} 文件同源 · 10 变体 · 4 类实验田组件 · 游戏内容 ${CONTENT.length} 文件零改动`);
+console.log(`  ✅ MD3E 自检 · drop-in ${di.length} 文件同源 · 10 变体 · 进场加载态 + 图片取色 · 游戏内容 ${CONTENT.length} 文件零改动`);

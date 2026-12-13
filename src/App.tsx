@@ -8,9 +8,10 @@ import {
   Swords,
   Users,
 } from 'lucide-react';
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { AospRippleSurface } from './drop-in/components/AospRippleSurface';
 import { Md3eThemePanel } from './components/Md3eThemePanel';
+import { SceneLoadingOverlay } from './components/SceneLoadingOverlay';
 import {
   buildMd3eTheme, loadMd3ePrefs, md3eCssVars, saveMd3ePrefs,
   type Md3ePrefs,
@@ -76,7 +77,7 @@ export default function App() {
   const [showControlsModal, setShowControlsModal] = useState(false);
   const [bgFailed, setBgFailed] = useState(false);
 
-  /* MD3E 主题层：偏好 → HCT 派生 → CSS 变量（实验田 drop-in 真源） */
+  /* 主题层：偏好 → 色板派生 → CSS 变量 */
   const [md3e, setMd3e] = useState<Md3ePrefs>(() => loadMd3ePrefs());
   const theme = useMemo(() => buildMd3eTheme(md3e), [md3e]);
   const ripple = useMemo(() => md3eRippleProps(), [theme.primary]);
@@ -84,6 +85,16 @@ export default function App() {
     () => ({ ...md3eCssVars(theme), '--ink-backdrop-opacity': String(md3e.backdropOpacity / 100) }) as React.CSSProperties,
     [theme, md3e.backdropOpacity]
   );
+  /* 进入场景时按需初始化：主界面不常驻加载指示器 */
+  const [sceneLoading, setSceneLoading] = useState(false);
+  useEffect(() => {
+    setSceneLoading(screen !== 'menu');
+  }, [screen]);
+  const finishSceneInit = useCallback(() => setSceneLoading(false), []);
+  const sceneOverlay = sceneLoading
+    ? <SceneLoadingOverlay theme={theme} onDone={finishSceneInit} />
+    : null;
+
   const patchMd3e = useCallback((patch: Partial<Md3ePrefs>) => {
     setMd3e((prev) => {
       const next = { ...prev, ...patch };
@@ -227,6 +238,7 @@ export default function App() {
   // =========================================================================
   if (screen === 'arena' && matchConfig) {
     return (
+      <>
       <GameArena
         key={`${matchConfig.mode}_${matchConfig.stageId ?? ''}_${matchConfig.bossTrial?.id ?? ''}_${matchConfig.p1Class}_${matchConfig.p2Class ?? ''}`}
         matchConfig={matchConfig}
@@ -242,11 +254,14 @@ export default function App() {
         }}
         onExitToMenu={() => setScreen('menu')}
       />
+      {sceneOverlay}
+      </>
     );
   }
 
   if (screen === 'class_select') {
     return (
+      <>
       <ClassSelectView
         mode={pendingMode}
         activeSlot={activeSlot}
@@ -255,11 +270,14 @@ export default function App() {
         onConfirm={handleClassConfirm}
         onBack={() => setScreen('menu')}
       />
+      {sceneOverlay}
+      </>
     );
   }
 
   if (screen === 'stage_select') {
     return (
+      <>
       <StageSelectView
         activeSlot={activeSlot}
         onStartCampaignStage={handleStartCampaignStage}
@@ -267,6 +285,8 @@ export default function App() {
         onStartEndless={handleStartEndless}
         onBack={() => setScreen('class_select')}
       />
+      {sceneOverlay}
+      </>
     );
   }
 
@@ -281,6 +301,7 @@ export default function App() {
   const showcasedDef = getClassDef(heroShowcaseClass);
 
   return (
+    <>
     <div
       className="relative min-h-[100dvh] bg-[#090c12] text-[#f4f1ea] flex flex-col overflow-x-hidden"
       style={themeStyle}
@@ -533,7 +554,7 @@ export default function App() {
           </div>
         </section>
 
-        {/* MD3E THEME PANEL · 实验田 drop-in 组件 */}
+        {/* 主题设置 */}
         <Md3eThemePanel prefs={md3e} theme={theme} onChange={patchMd3e} />
 
         {/* GAME MODES DECK */}
@@ -593,7 +614,7 @@ export default function App() {
       {/* CLEAN FOOTER */}
       <footer className="relative z-10 border-t border-white/[0.07] bg-[#090c12]/80 backdrop-blur-sm px-4 sm:px-8 py-4 text-xs text-slate-400">
         <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
-          <span>墨影玄刃 · 2.5D骨骼动作格斗 · M3 Expressive 主题（实验田 drop-in）</span>
+          <span>墨影玄刃 · 2.5D骨骼动作格斗</span>
           <div className="flex items-center gap-5">
             <button
               type="button"
@@ -660,6 +681,8 @@ export default function App() {
         <ControlsGuideModal onClose={() => setShowControlsModal(false)} />
       )}
     </div>
+    {sceneOverlay}
+    </>
   );
 }
 
