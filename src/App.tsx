@@ -8,7 +8,14 @@ import {
   Swords,
   Users,
 } from 'lucide-react';
-import { useCallback, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
+import { AospRippleSurface } from './drop-in/components/AospRippleSurface';
+import { Md3eThemePanel } from './components/Md3eThemePanel';
+import {
+  buildMd3eTheme, loadMd3ePrefs, md3eCssVars, saveMd3ePrefs,
+  type Md3ePrefs,
+} from './theme/md3e';
+import { md3eRippleProps } from './theme/ripple';
 import { AmbientInkCanvas } from './components/AmbientInkCanvas';
 import { ClassSelectView } from './components/ClassSelectView';
 import { ControlsGuideModal } from './components/ControlsGuideModal';
@@ -68,6 +75,22 @@ export default function App() {
   const [showSaveModal, setShowSaveModal] = useState(false);
   const [showControlsModal, setShowControlsModal] = useState(false);
   const [bgFailed, setBgFailed] = useState(false);
+
+  /* MD3E 主题层：偏好 → HCT 派生 → CSS 变量（实验田 drop-in 真源） */
+  const [md3e, setMd3e] = useState<Md3ePrefs>(() => loadMd3ePrefs());
+  const theme = useMemo(() => buildMd3eTheme(md3e), [md3e]);
+  const ripple = useMemo(() => md3eRippleProps(), [theme.primary]);
+  const themeStyle = useMemo(
+    () => ({ ...md3eCssVars(theme), '--ink-backdrop-opacity': String(md3e.backdropOpacity / 100) }) as React.CSSProperties,
+    [theme, md3e.backdropOpacity]
+  );
+  const patchMd3e = useCallback((patch: Partial<Md3ePrefs>) => {
+    setMd3e((prev) => {
+      const next = { ...prev, ...patch };
+      saveMd3ePrefs(next);
+      return next;
+    });
+  }, []);
 
   const updateSlots = useCallback(
     (
@@ -258,7 +281,14 @@ export default function App() {
   const showcasedDef = getClassDef(heroShowcaseClass);
 
   return (
-    <div className="relative min-h-[100dvh] bg-[#090c12] text-[#f4f1ea] flex flex-col overflow-x-hidden">
+    <div
+      className="relative min-h-[100dvh] bg-[#090c12] text-[#f4f1ea] flex flex-col overflow-x-hidden"
+      style={themeStyle}
+      data-md3e="on"
+      data-md3e-variant={md3e.variant}
+      data-md3e-dark={String(md3e.dark)}
+      data-md3e-seed={md3e.seed}
+    >
       {/* LAYERED ATMOSPHERIC BACKDROP */}
       <div className="fixed inset-0 z-0 pointer-events-none">
         {!bgFailed ? (
@@ -267,7 +297,8 @@ export default function App() {
             alt="水墨武侠崖顶楼阁背景"
             referrerPolicy="no-referrer"
             onError={() => setBgFailed(true)}
-            className="w-full h-full object-cover object-center opacity-45 scale-[1.02]"
+            className="w-full h-full object-cover object-center scale-[1.02]"
+            style={{ opacity: 'var(--ink-backdrop-opacity, .45)' }}
           />
         ) : (
           <div className="w-full h-full bg-gradient-to-br from-[#0f1726] via-[#090c12] to-[#1a1019]" />
@@ -327,13 +358,14 @@ export default function App() {
           </nav>
 
           <div className="flex items-center gap-3 shrink-0">
-            <button
-              type="button"
+            <AospRippleSurface
+              role="button" tabIndex={0} ariaLabel="快速出战"
               onClick={() => handleQuickPlay()}
-              className="px-5 py-2 rounded-lg bg-gradient-to-b from-rose-500 to-rose-600 text-white text-sm font-semibold shadow-[0_6px_20px_-4px_rgba(225,29,72,0.6),inset_0_1px_0_rgba(255,255,255,0.25)] hover:from-rose-400 hover:to-rose-500 transition-all cursor-pointer whitespace-nowrap shrink-0"
+              className="m3-filled-btn !px-5 !py-2 !text-sm shrink-0"
+              {...ripple}
             >
               快速出战
-            </button>
+            </AospRippleSurface>
           </div>
         </div>
       </header>
@@ -361,18 +393,19 @@ export default function App() {
 
             {/* Primary & Secondary CTAs */}
             <div className="flex flex-wrap items-center gap-3.5 pt-1">
-              <button
-                type="button"
+              <AospRippleSurface
+                role="button" tabIndex={0} ariaLabel="开启闯关冒险"
                 onClick={() => launchModeFlow('campaign')}
-                className="inline-flex items-center gap-2.5 px-6 py-3 rounded-lg bg-gradient-to-b from-rose-500 to-rose-600 text-white text-sm font-semibold shadow-[0_10px_28px_-6px_rgba(225,29,72,0.65),inset_0_1px_0_rgba(255,255,255,0.28)] hover:from-rose-400 hover:to-rose-500 active:translate-y-px transition-all cursor-pointer whitespace-nowrap"
+                className="m3-filled-btn !px-6 !py-3"
+                {...ripple}
               >
                 <Swords className="w-4 h-4" />
                 开启闯关冒险
-              </button>
+              </AospRippleSurface>
               <button
                 type="button"
                 onClick={() => launchModeFlow('versus')}
-                className="inline-flex items-center gap-2 px-5 py-3 rounded-lg panel-obsidian text-slate-100 text-sm font-semibold hover:border-slate-500/70 hover:text-white transition-all cursor-pointer whitespace-nowrap"
+                className="m3-tonal-btn !px-5 !py-3"
               >
                 <Users className="w-4 h-4 text-cyan-300" />
                 本地双人对战
@@ -500,6 +533,9 @@ export default function App() {
           </div>
         </section>
 
+        {/* MD3E THEME PANEL · 实验田 drop-in 组件 */}
+        <Md3eThemePanel prefs={md3e} theme={theme} onChange={patchMd3e} />
+
         {/* GAME MODES DECK */}
         <section className="space-y-4">
           <div className="flex items-baseline justify-between border-b border-white/[0.08] pb-2.5">
@@ -557,7 +593,7 @@ export default function App() {
       {/* CLEAN FOOTER */}
       <footer className="relative z-10 border-t border-white/[0.07] bg-[#090c12]/80 backdrop-blur-sm px-4 sm:px-8 py-4 text-xs text-slate-400">
         <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
-          <span>墨影玄刃 · 2.5D骨骼动作格斗</span>
+          <span>墨影玄刃 · 2.5D骨骼动作格斗 · M3 Expressive 主题（实验田 drop-in）</span>
           <div className="flex items-center gap-5">
             <button
               type="button"
@@ -672,7 +708,7 @@ function ModeCard({
         <button
           type="button"
           onClick={onClick}
-          className="flex-1 px-3.5 py-2 rounded-lg bg-white/[0.07] border border-white/[0.08] text-slate-100 text-xs font-semibold hover:bg-white/[0.14] hover:text-white transition-colors cursor-pointer whitespace-nowrap"
+          className="m3-tonal-btn flex-1 !px-3.5 !py-2 !text-xs"
         >
           {cta}
         </button>

@@ -1,94 +1,284 @@
 @import "tailwindcss";
 
+/* ============================================================
+ * 墨影玄刃 · MD3E 主题层
+ * ------------------------------------------------------------
+ * 主题风格由「水墨黑曜石玻璃」改为 Material 3 Expressive：
+ *   · 色板 = 实验田 drop-in 的 buildM3Theme（HCT / 10 变体，见 theme/md3e.ts）
+ *   · 形状 = M3E 大圆角容器（28dp）/ 全圆角按钮（999px）
+ *   · 层级 = surface / surface-container-low/high/highest 容器阶梯
+ *   · 状态层 = on-* 令牌的 color-mix，无渐变、无高光描边
+ * 游戏内容（2.5D 骨骼战斗、水墨舞台、存档、键位）不改；
+ * 三张水墨背景图保留为「舞台美术」，由 M3E scrim 覆盖后承接主题色。
+ * ============================================================ */
+
 @layer base {
   :root {
-    --font-display: 'Oswald', 'Noto Serif SC', serif;
+    /* 回退值：JS 注入 --m3-* 前 / 构建期静态预览用（深色 TONAL_SPOT） */
+    --m3-primary: #d0bcff;
+    --m3-on-primary: #381e72;
+    --m3-primary-container: #4f378b;
+    --m3-on-primary-container: #eaddff;
+    --m3-secondary: #ccc2dc;
+    --m3-on-secondary: #332d41;
+    --m3-secondary-container: #4a4458;
+    --m3-on-secondary-container: #e8def8;
+    --m3-tertiary: #efb8c8;
+    --m3-on-tertiary: #492532;
+    --m3-tertiary-container: #633b48;
+    --m3-on-tertiary-container: #ffd8e4;
+    --m3-surface: #141218;
+    --m3-surface-low: #1d1b20;
+    --m3-surface-container: #211f26;
+    --m3-surface-high: #2b2930;
+    --m3-surface-highest: #36343b;
+    --m3-on-surface: #e6e0e9;
+    --m3-on-surface-variant: #cac4d0;
+    --m3-outline: #938f99;
+    --m3-outline-variant: #49454f;
+    --m3-inverse-surface: #e6e0e9;
+    --m3-inverse-on-surface: #322f35;
+    --m3-inverse-primary: #6750a4;
+
+    /* M3E 字体：Expressive 用可变字体，中文保留思源可读栈 */
+    --font-display: 'Plus Jakarta Sans', 'Noto Sans SC', system-ui, sans-serif;
     --font-sans: 'Plus Jakarta Sans', 'Noto Sans SC', system-ui, sans-serif;
     --font-mono: 'JetBrains Mono', monospace;
+
+    --m3-shape-card: 28px;
+    --m3-shape-chip: 999px;
   }
 
   body {
     font-family: var(--font-sans);
-    background-color: #090c12;
-    color: #f4f1ea;
+    background-color: var(--m3-surface);
+    color: var(--m3-on-surface);
     -webkit-tap-highlight-color: transparent;
   }
 
   button:focus-visible,
   a:focus-visible,
   input:focus-visible {
-    outline: 2px solid rgba(251, 191, 36, 0.75);
+    outline: 2px solid var(--m3-primary);
     outline-offset: 2px;
+  }
+
+  ::selection {
+    background: var(--m3-primary-container);
+    color: var(--m3-on-primary-container);
   }
 }
 
-.font-display {
-  font-family: var(--font-display);
+/* ---------- M3E 语义组件类（供外壳 UI 直接使用） ---------- */
+.m3-filled-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: .5rem;
+  padding: .75rem 1.5rem; border-radius: var(--m3-shape-chip);
+  background: var(--m3-primary); color: var(--m3-on-primary);
+  font-weight: 650; font-size: .875rem; white-space: nowrap; cursor: pointer;
+  border: none; transition: background-color .2s, transform .2s;
 }
+.m3-filled-btn:hover { background: color-mix(in srgb, var(--m3-primary) 88%, var(--m3-on-primary)); }
+.m3-filled-btn:active { transform: translateY(1px); }
 
-.font-mono-num {
-  font-family: var(--font-mono);
-  font-variant-numeric: tabular-nums;
+.m3-tonal-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: .5rem;
+  padding: .75rem 1.5rem; border-radius: var(--m3-shape-chip);
+  background: var(--m3-secondary-container); color: var(--m3-on-secondary-container);
+  font-weight: 650; font-size: .875rem; white-space: nowrap; cursor: pointer;
+  border: none; transition: background-color .2s;
 }
+.m3-tonal-btn:hover { background: color-mix(in srgb, var(--m3-secondary-container) 88%, var(--m3-on-secondary-container)); }
 
-.touch-none-select {
-  touch-action: none;
-  user-select: none;
-  -webkit-user-select: none;
+.m3-outlined-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: .5rem;
+  padding: .75rem 1.5rem; border-radius: var(--m3-shape-chip);
+  background: transparent; color: var(--m3-primary);
+  border: 1px solid var(--m3-outline);
+  font-weight: 650; font-size: .875rem; white-space: nowrap; cursor: pointer;
+  transition: background-color .2s;
 }
+.m3-outlined-btn:hover { background: color-mix(in srgb, var(--m3-primary) 8%, transparent); }
 
-/* Tactile Obsidian Glass & Subtle Top Highlight */
+.m3-card {
+  background: var(--m3-surface-container);
+  border: 1px solid var(--m3-outline-variant);
+  border-radius: var(--m3-shape-card);
+  box-shadow: 0 18px 42px -18px rgba(0, 0, 0, .55);
+}
+.m3-card-high { background: var(--m3-surface-high); }
+.m3-card-low { background: var(--m3-surface-low); }
+
+.m3-chip {
+  display: inline-flex; align-items: center; gap: .375rem;
+  padding: .375rem .875rem; border-radius: var(--m3-shape-chip);
+  background: var(--m3-surface-high); color: var(--m3-on-surface-variant);
+  border: 1px solid var(--m3-outline-variant); font-size: .75rem;
+}
+.m3-chip.active {
+  background: var(--m3-primary-container); color: var(--m3-on-primary-container);
+  border-color: transparent; font-weight: 700;
+}
+.m3-divider { border-color: var(--m3-outline-variant); }
+.m3-scrim { background: color-mix(in srgb, var(--m3-surface) 82%, transparent); }
+.m3-surface-text { color: var(--m3-on-surface); }
+.m3-variant-text { color: var(--m3-on-surface-variant); }
+
+/* 归档原有语义类：改为 M3E 容器 / 键帽，保持全部调用点不破 */
+.font-display { font-family: var(--font-display); }
+.font-mono-num { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+.touch-none-select { touch-action: none; user-select: none; -webkit-user-select: none; }
+
 .panel-obsidian {
-  background: linear-gradient(180deg, rgba(20, 26, 38, 0.88) 0%, rgba(12, 16, 24, 0.94) 100%);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.06),
-    0 18px 42px -18px rgba(0, 0, 0, 0.75);
+  background: var(--m3-surface-container);
+  border: 1px solid var(--m3-outline-variant);
+  border-radius: var(--m3-shape-card);
+  box-shadow: 0 18px 42px -18px rgba(0, 0, 0, .55);
   backdrop-filter: blur(14px);
 }
 
-/* Subtle rice-paper / ink micro-grain overlay */
 .ink-grain-overlay {
-  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 160 160' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.035'/%3E%3C/svg%3E");
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 160 160' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.022'/%3E%3C/svg%3E");
 }
 
-/* Tactile Mechanical Keycap Styling */
 .keycap {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 1.6rem;
-  padding: 0.15rem 0.45rem;
-  font-family: var(--font-mono);
-  font-size: 0.72rem;
-  font-weight: 600;
-  color: #f1f5f9;
-  background: linear-gradient(180deg, #273142 0%, #171e2b 100%);
-  border: 1px solid rgba(148, 163, 184, 0.25);
-  border-bottom-width: 2px;
-  border-radius: 0.375rem;
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.45);
+  display: inline-flex; align-items: center; justify-content: center;
+  min-width: 1.6rem; padding: .15rem .45rem;
+  font-family: var(--font-mono); font-size: .72rem; font-weight: 600;
+  color: var(--m3-on-surface);
+  background: var(--m3-surface-high);
+  border: 1px solid var(--m3-outline-variant);
+  border-bottom-width: 2px; border-radius: .375rem;
 }
 
-/* Custom subtle dark scrollbar */
-::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
-}
-::-webkit-scrollbar-track {
-  background: #090c12;
-}
-::-webkit-scrollbar-thumb {
-  background: #283244;
-  border-radius: 3px;
-}
-::-webkit-scrollbar-thumb:hover {
-  background: #3b4963;
-}
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: var(--m3-surface); }
+::-webkit-scrollbar-thumb { background: var(--m3-surface-high); border-radius: 3px; }
+::-webkit-scrollbar-thumb:hover { background: var(--m3-outline); }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
-    animation-duration: 0.01ms !important;
-    transition-duration: 0.01ms !important;
+    animation-duration: .01ms !important; transition-duration: .01ms !important;
   }
 }
+
+/* ===== MD3E 重映射层（脚本生成 · 源文件 scripts/gen_m3e_css.py） =====
+ * 本段在 @import "tailwindcss" 之后、以 unlayered 规则书写，
+ * 优先级高于 Tailwind 的 utilities layer；把归档源码里的固定色类
+ * 统一桥接到 --m3-* 设计令牌，无需逐行改 11k 行游戏代码。
+ * 游戏内职业色 / 血条 / 评级渐变属内容语义色，不在本层改写。
+ */
+.bg-\[\#070a10\] { background-color: color-mix(in srgb, var(--m3-surface) 100%, transparent); }
+.bg-\[\#080b10\]\/90 { background-color: color-mix(in srgb, var(--m3-surface) 90%, transparent); }
+.bg-\[\#090c12\] { background-color: color-mix(in srgb, var(--m3-surface) 100%, transparent); }
+.bg-\[\#090c12\]\/72 { background-color: color-mix(in srgb, var(--m3-surface) 72%, transparent); }
+.bg-\[\#090c12\]\/80 { background-color: color-mix(in srgb, var(--m3-surface) 80%, transparent); }
+.bg-\[\#090d14\]\/80 { background-color: color-mix(in srgb, var(--m3-surface-low) 80%, transparent); }
+.bg-\[\#0a0e15\]\/75 { background-color: color-mix(in srgb, var(--m3-surface-low) 75%, transparent); }
+.bg-\[\#0a0e15\]\/80 { background-color: color-mix(in srgb, var(--m3-surface-low) 80%, transparent); }
+.bg-\[\#0b0e14\] { background-color: color-mix(in srgb, var(--m3-surface-low) 100%, transparent); }
+.bg-\[\#0b1018\]\/80 { background-color: color-mix(in srgb, var(--m3-surface-low) 80%, transparent); }
+.bg-\[\#0c1018\]\/65 { background-color: color-mix(in srgb, var(--m3-surface-low) 65%, transparent); }
+.bg-\[\#0c1018\]\/80 { background-color: color-mix(in srgb, var(--m3-surface-low) 80%, transparent); }
+.bg-\[\#0e131b\]\/75 { background-color: color-mix(in srgb, var(--m3-surface-low) 75%, transparent); }
+.bg-\[\#0e131c\]\/70 { background-color: color-mix(in srgb, var(--m3-surface-low) 70%, transparent); }
+.bg-\[\#0e131c\]\/75 { background-color: color-mix(in srgb, var(--m3-surface-low) 75%, transparent); }
+.bg-\[\#121926\]\/95 { background-color: color-mix(in srgb, var(--m3-surface-container) 95%, transparent); }
+.bg-\[\#141a26\]\/85 { background-color: color-mix(in srgb, var(--m3-surface-container) 85%, transparent); }
+.bg-\[\#180d14\]\/80 { background-color: color-mix(in srgb, var(--m3-surface-low) 80%, transparent); }
+.bg-amber-300\/75 { background-color: color-mix(in srgb, var(--m3-primary) 75%, transparent); }
+.bg-amber-400 { background-color: color-mix(in srgb, var(--m3-primary) 85%, transparent); }
+.bg-amber-500 { background-color: color-mix(in srgb, var(--m3-primary) 85%, transparent); }
+.bg-amber-500\/18 { background-color: color-mix(in srgb, var(--m3-primary) 18%, transparent); }
+.bg-amber-500\/20 { background-color: color-mix(in srgb, var(--m3-primary) 20%, transparent); }
+.bg-amber-500\/28 { background-color: color-mix(in srgb, var(--m3-primary) 28%, transparent); }
+.bg-amber-500\/30 { background-color: color-mix(in srgb, var(--m3-primary) 30%, transparent); }
+.bg-black\/75 { background-color: color-mix(in srgb, var(--m3-surface) 82%, transparent); backdrop-filter: blur(12px); }
+.bg-black\/80 { background-color: color-mix(in srgb, var(--m3-surface) 82%, transparent); backdrop-filter: blur(12px); }
+.bg-cyan-400 { background-color: color-mix(in srgb, var(--m3-secondary) 85%, transparent); }
+.bg-cyan-500 { background-color: color-mix(in srgb, var(--m3-secondary) 85%, transparent); }
+.bg-cyan-500\/15 { background-color: color-mix(in srgb, var(--m3-secondary) 15%, transparent); }
+.bg-cyan-500\/20 { background-color: color-mix(in srgb, var(--m3-secondary) 20%, transparent); }
+.bg-cyan-500\/25 { background-color: color-mix(in srgb, var(--m3-secondary) 25%, transparent); }
+.bg-emerald-500\/15 { background-color: color-mix(in srgb, var(--m3-tertiary) 15%, transparent); }
+.bg-rose-500\/12 { background-color: color-mix(in srgb, var(--m3-tertiary) 12%, transparent); }
+.bg-rose-500\/22 { background-color: color-mix(in srgb, var(--m3-tertiary) 22%, transparent); }
+.bg-rose-600 { background-color: color-mix(in srgb, var(--m3-tertiary) 85%, transparent); }
+.bg-rose-600\/20 { background-color: color-mix(in srgb, var(--m3-tertiary) 20%, transparent); }
+.bg-rose-600\/30 { background-color: color-mix(in srgb, var(--m3-tertiary) 30%, transparent); }
+.bg-rose-600\/45 { background-color: color-mix(in srgb, var(--m3-tertiary) 45%, transparent); }
+.bg-slate-700\/90 { background-color: var(--m3-surface-high); }
+.bg-slate-800 { background-color: var(--m3-surface-high); }
+.bg-slate-950 { background-color: var(--m3-surface-high); }
+.bg-white\/12 { background-color: color-mix(in srgb, var(--m3-on-surface) 12%, transparent); }
+.bg-white\/5 { background-color: color-mix(in srgb, var(--m3-on-surface) 5%, transparent); }
+.bg-white\/8 { background-color: color-mix(in srgb, var(--m3-on-surface) 8%, transparent); }
+.bg-white\/\[0\.04\] { background-color: color-mix(in srgb, var(--m3-on-surface) 4%, transparent); }
+.bg-white\/\[0\.05\] { background-color: color-mix(in srgb, var(--m3-on-surface) 5%, transparent); }
+.bg-white\/\[0\.06\] { background-color: color-mix(in srgb, var(--m3-on-surface) 6%, transparent); }
+.bg-white\/\[0\.07\] { background-color: color-mix(in srgb, var(--m3-on-surface) 7%, transparent); }
+.bg-white\/\[0\.12\] { background-color: color-mix(in srgb, var(--m3-on-surface) 12%, transparent); }
+.bg-white\/\[0\.13\] { background-color: color-mix(in srgb, var(--m3-on-surface) 13%, transparent); }
+.bg-white\/\[0\.14\] { background-color: color-mix(in srgb, var(--m3-on-surface) 14%, transparent); }
+.bg-white\/\[0\.1\] { background-color: color-mix(in srgb, var(--m3-on-surface) 10%, transparent); }
+.border-amber-300 { border-color: color-mix(in srgb, var(--m3-primary) 50%, transparent); }
+.border-amber-400\/35 { border-color: color-mix(in srgb, var(--m3-primary) 35%, transparent); }
+.border-amber-400\/45 { border-color: color-mix(in srgb, var(--m3-primary) 45%, transparent); }
+.border-amber-400\/50 { border-color: color-mix(in srgb, var(--m3-primary) 50%, transparent); }
+.border-amber-400\/70 { border-color: color-mix(in srgb, var(--m3-primary) 70%, transparent); }
+.border-amber-500\/40 { border-color: color-mix(in srgb, var(--m3-primary) 40%, transparent); }
+.border-cyan-400 { border-color: color-mix(in srgb, var(--m3-secondary) 50%, transparent); }
+.border-cyan-400\/40 { border-color: color-mix(in srgb, var(--m3-secondary) 40%, transparent); }
+.border-cyan-400\/50 { border-color: color-mix(in srgb, var(--m3-secondary) 50%, transparent); }
+.border-cyan-400\/70 { border-color: color-mix(in srgb, var(--m3-secondary) 70%, transparent); }
+.border-cyan-500\/35 { border-color: color-mix(in srgb, var(--m3-secondary) 35%, transparent); }
+.border-cyan-500\/40 { border-color: color-mix(in srgb, var(--m3-secondary) 40%, transparent); }
+.border-emerald-400\/40 { border-color: color-mix(in srgb, var(--m3-tertiary) 40%, transparent); }
+.border-emerald-500\/30 { border-color: color-mix(in srgb, var(--m3-tertiary) 30%, transparent); }
+.border-rose-400\/60 { border-color: color-mix(in srgb, var(--m3-tertiary) 60%, transparent); }
+.border-rose-400\/80 { border-color: color-mix(in srgb, var(--m3-tertiary) 80%, transparent); }
+.border-rose-500\/30 { border-color: color-mix(in srgb, var(--m3-tertiary) 30%, transparent); }
+.border-rose-500\/35 { border-color: color-mix(in srgb, var(--m3-tertiary) 35%, transparent); }
+.border-rose-500\/40 { border-color: color-mix(in srgb, var(--m3-tertiary) 40%, transparent); }
+.border-slate-500\/30 { border-color: color-mix(in srgb, var(--m3-outline-variant) 30%, transparent); }
+.border-slate-500\/70 { border-color: color-mix(in srgb, var(--m3-outline-variant) 70%, transparent); }
+.border-slate-600 { border-color: var(--m3-outline-variant); }
+.border-slate-700\/60 { border-color: color-mix(in srgb, var(--m3-outline-variant) 60%, transparent); }
+.border-white\/10 { border-color: color-mix(in srgb, var(--m3-outline) 10%, transparent); }
+.border-white\/20 { border-color: color-mix(in srgb, var(--m3-outline) 20%, transparent); }
+.border-white\/25 { border-color: color-mix(in srgb, var(--m3-outline) 25%, transparent); }
+.border-white\/5 { border-color: color-mix(in srgb, var(--m3-outline) 5%, transparent); }
+.border-white\/8 { border-color: color-mix(in srgb, var(--m3-outline) 8%, transparent); }
+.border-white\/\[0\.05\] { border-color: color-mix(in srgb, var(--m3-outline) 5%, transparent); }
+.border-white\/\[0\.06\] { border-color: color-mix(in srgb, var(--m3-outline) 6%, transparent); }
+.border-white\/\[0\.07\] { border-color: color-mix(in srgb, var(--m3-outline) 7%, transparent); }
+.border-white\/\[0\.08\] { border-color: color-mix(in srgb, var(--m3-outline) 8%, transparent); }
+.fill-amber-400 { fill: var(--m3-primary); }
+.text-\[\#f4f1ea\] { color: var(--m3-on-surface); }
+.text-amber-100 { color: var(--m3-primary); }
+.text-amber-200 { color: var(--m3-primary); }
+.text-amber-200\/80 { color: color-mix(in srgb, var(--m3-primary) 80%, transparent); }
+.text-amber-200\/85 { color: color-mix(in srgb, var(--m3-primary) 85%, transparent); }
+.text-amber-300 { color: var(--m3-primary); }
+.text-amber-400 { color: var(--m3-primary); }
+.text-cyan-100 { color: var(--m3-secondary); }
+.text-cyan-200 { color: var(--m3-secondary); }
+.text-cyan-300 { color: var(--m3-secondary); }
+.text-cyan-400 { color: var(--m3-secondary); }
+.text-emerald-200 { color: var(--m3-tertiary); }
+.text-emerald-300 { color: var(--m3-tertiary); }
+.text-emerald-400 { color: var(--m3-tertiary); }
+.text-rose-200 { color: var(--m3-tertiary); }
+.text-rose-300 { color: var(--m3-tertiary); }
+.text-rose-400 { color: var(--m3-tertiary); }
+.text-slate-100 { color: var(--m3-on-surface); }
+.text-slate-200 { color: var(--m3-on-surface); }
+.text-slate-200\/90 { color: color-mix(in srgb, var(--m3-on-surface) 90%, transparent); }
+.text-slate-300 { color: var(--m3-on-surface); }
+.text-slate-300\/90 { color: color-mix(in srgb, var(--m3-on-surface) 90%, transparent); }
+.text-slate-400 { color: var(--m3-on-surface-variant); }
+.text-slate-50 { color: var(--m3-on-surface); }
+.text-slate-500 { color: var(--m3-on-surface-variant); }
+.text-slate-600 { color: var(--m3-outline); }
+.text-slate-700 { color: var(--m3-outline); }
+.text-slate-950 { color: var(--m3-surface); }
+.text-white { color: var(--m3-on-surface); }

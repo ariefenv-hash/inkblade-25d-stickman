@@ -11,6 +11,9 @@ import {
   BookOpen,
 } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { AospExpressiveSwitch } from '../drop-in/components/AospExpressiveSwitch';
+import { AospRippleSurface } from '../drop-in/components/AospRippleSurface';
+import { md3eRippleProps, md3eSwitchColors } from '../theme/ripple';
 import { getClassDef } from '../game/data/classes';
 import { getAllImplementedStages } from '../game/data/stages';
 import { audioEngine } from '../game/engine/audio';
@@ -127,6 +130,9 @@ export function GameArena({
   onNextStage,
   onExitToMenu,
 }: GameArenaProps) {
+  /* 实验田 drop-in 组件参数：暂停面板开关与主按钮共用当前 M3E 主题色 */
+  const ripple = md3eRippleProps();
+  const switchColors = md3eSwitchColors();
   const containerRef = useRef<HTMLDivElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const worldRef = useRef<CombatWorldState | null>(null);
@@ -904,62 +910,50 @@ export function GameArena({
             <div className="space-y-2.5 mb-6 text-sm">
               <div className="flex items-center justify-between py-2.5 border-b border-white/8">
                 <span className="text-slate-200">音效开关</span>
-                <button
-                  type="button"
-                  onClick={() => onUpdateSettings({ muted: !settings.muted })}
-                  className={`px-3.5 py-1.5 rounded-lg border text-xs font-semibold transition-colors cursor-pointer ${
-                    !settings.muted
-                      ? 'bg-emerald-500/15 border-emerald-400/40 text-emerald-200'
-                      : 'bg-white/5 border-white/10 text-slate-400'
-                  }`}
-                >
-                  {settings.muted ? '已静音' : '已开启'}
-                </button>
+                <AospExpressiveSwitch
+                  checked={!settings.muted}
+                  onChange={(v) => onUpdateSettings({ muted: !v })}
+                  ariaLabel="音效开关"
+                  showIcons
+                  {...ripple}
+                  {...switchColors}
+                />
               </div>
               <div className="flex items-center justify-between py-2.5 border-b border-white/8">
                 <span className="text-slate-200">打击震屏</span>
-                <button
-                  type="button"
-                  onClick={() =>
-                    onUpdateSettings({ screenShake: !settings.screenShake })
-                  }
-                  className={`px-3.5 py-1.5 rounded-lg border text-xs font-semibold transition-colors cursor-pointer ${
-                    settings.screenShake
-                      ? 'bg-cyan-500/15 border-cyan-400/40 text-cyan-200'
-                      : 'bg-white/5 border-white/10 text-slate-400'
-                  }`}
-                >
-                  {settings.screenShake ? '开启' : '关闭'}
-                </button>
+                <AospExpressiveSwitch
+                  checked={settings.screenShake}
+                  onChange={(v) => onUpdateSettings({ screenShake: v })}
+                  ariaLabel="打击震屏开关"
+                  showIcons
+                  {...ripple}
+                  {...switchColors}
+                />
               </div>
               <div className="flex items-center justify-between py-2.5 border-b border-white/8">
                 <span className="text-slate-200">屏幕虚拟按键</span>
-                <button
-                  type="button"
-                  onClick={() =>
-                    onUpdateSettings({
-                      controlScheme: showTouchControls ? 'keyboard' : 'touch',
-                    })
+                <AospExpressiveSwitch
+                  checked={showTouchControls}
+                  onChange={(v) =>
+                    onUpdateSettings({ controlScheme: v ? 'touch' : 'keyboard' })
                   }
-                  className={`px-3.5 py-1.5 rounded-lg border text-xs font-semibold transition-colors cursor-pointer ${
-                    showTouchControls
-                      ? 'bg-cyan-500/15 border-cyan-400/40 text-cyan-200'
-                      : 'bg-white/5 border-white/10 text-slate-400'
-                  }`}
-                >
-                  {showTouchControls ? '显示中' : '已隐藏'}
-                </button>
+                  ariaLabel="屏幕虚拟按键开关"
+                  showIcons
+                  {...ripple}
+                  {...switchColors}
+                />
               </div>
             </div>
 
             <div className="grid grid-cols-3 gap-2.5">
-              <button
-                type="button"
+              <AospRippleSurface
+                role="button" tabIndex={0} ariaLabel="继续战斗"
                 onClick={() => setPaused(false)}
-                className="px-4 py-2.5 rounded-lg bg-gradient-to-r from-cyan-500 to-teal-400 text-slate-950 font-semibold hover:brightness-110 transition-all cursor-pointer whitespace-nowrap"
+                className="m3-filled-btn !px-4 !py-2.5 !text-sm"
+                {...ripple}
               >
                 继续战斗
-              </button>
+              </AospRippleSurface>
               <button
                 type="button"
                 onClick={initWorld}
