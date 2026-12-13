@@ -46,7 +46,11 @@ const SHOTS = process.argv[4] || '/tmp/inkblade/scripts/shots';
     };
   });
 
-  await p.route(/^https?:\/\/(?!127\.0\.0\.1)/, x => x.abort());
+  const selfOrigin = new URL(URL_).origin;
+  await p.route(/^https?:\/\//, x => {
+    try { if (new URL(x.request().url()).origin === selfOrigin) return x.continue(); } catch {}
+    return x.abort();
+  });
   await p.goto(URL_, { waitUntil: 'domcontentloaded', timeout: 60000 });
   await p.waitForSelector('[data-md3e="on"]', { timeout: 30000 });
   await p.waitForTimeout(900);
